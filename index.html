@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>你的名字的工作台</title>
+<meta name="description" content="一张 3D 夜间工作台：点台上的物件，打开对应的内容。" />
+<meta name="theme-color" content="#14110e" />
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="css/workbench.css" />
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script defer src="js/content.js"></script>
+<script defer src="js/panels.js"></script>
+<script defer src="js/bench.js"></script>
+</head>
+<body>
+
+<div id="wallpaper" aria-hidden="true"></div>
+
+<main id="desktop">
+  <div id="bench3d" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="wins"></div>
+</main>
+
+<header id="hud">
+  <h1>你的名字的工作台</h1>
+  <p>一句话介绍你自己：白天做什么，晚上折腾什么。</p>
+  <div class="hint"><i></i><span class="d">点一点台上的东西。台灯也能开关。</span><span class="m">点一点台上的东西。</span></div>
+</header>
+<div id="tags" aria-hidden="true"></div>
+<div id="tip" aria-hidden="true"></div>
+<nav id="guide" aria-label="工作台导览"></nav>
+<div id="toast" role="status"></div>
+
+<!-- ============ 面板内容：每个 id 对应桌上的一个物件（见 js/panels.js 的 APPS） ============ -->
+
+<!-- 工作牌（badge）：正面由 js/content.js 的 SITE.badge 生成，这里是背面 -->
+<template id="tpl-about">
+  <div class="kicker">ABOUT / 关于我</div>
+  <h2>你好，我是你的名字</h2>
+  <p>两三句话说你是谁、在做什么。<b>加粗</b>你最想让人记住的那件事。</p>
+  <div class="stat-row">
+    <div class="stat"><b>10+</b><span>年在做某件事</span></div>
+    <div class="stat"><b>3</b><span>个在跑的项目</span></div>
+    <div class="stat"><b>1</b><span>张桌子</span></div>
+    <div class="stat"><b>∞</b><span>杯咖啡</span></div>
+  </div>
+  <h3>常用的工具</h3>
+  <div><span class="tag">Python</span><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Linux</span></div>
+  <h3>桌面之外</h3>
+  <ul>
+    <li>博客在显示器里</li>
+    <li>歌单在唱机上，片单在墙上</li>
+    <li>留言板是那块软木板</li>
+  </ul>
+</template>
+
+<!-- 三个抽屉（drawer） -->
+<template id="tpl-projects">
+  <div class="kicker">DRAWER / 作品</div>
+  <h2>做过的、还在做的</h2>
+  <div id="shelfList"></div>
+</template>
+
+<template id="tpl-files">
+  <div class="kicker">DRAWER / 文件</div>
+  <h2>这格抽屉里</h2>
+  <p>点一个文件夹，看看里面装了什么。</p>
+  <div class="fgrid" id="fGrid"></div>
+  <div class="fdetail" id="fDetail">← 还没选。</div>
+</template>
+
+<template id="tpl-trash">
+  <div class="kicker">DRAWER / 放下的</div>
+  <h2>放下的</h2>
+  <p>最底下这格，收着一些已经放下的东西：</p>
+  <ul>
+    <li><b>一个没做完的项目</b>——想清楚了，不做了</li>
+    <li><b>一个用不上的订阅</b>——已退订</li>
+    <li><b>一条没走通的路</b>——不纠结</li>
+  </ul>
+  <p><button id="emptyTrash" style="border:1px solid var(--win-line);background:#fff;border-radius:9px;padding:8px 16px">清空这格抽屉</button></p>
+</template>
+
+<!-- 测试台（side） -->
+<template id="tpl-lab">
+  <div class="kicker">LAB / 实验室</div>
+  <h2>台子上那套测试工位</h2>
+  <p>一块示例电路板压在针床上，电源、示波器、万用表各就各位。换成你自己的「主业」场景。</p>
+  <div class="mod-grid">
+    <div class="mod-card"><span class="mn">01</span><b>第一步</b><p>一句话</p></div>
+    <div class="mod-card"><span class="mn">02</span><b>第二步</b><p>一句话</p></div>
+    <div class="mod-card"><span class="mn">03</span><b>第三步</b><p>一句话</p></div>
+    <div class="mod-card"><span class="mn">04</span><b>第四步</b><p>一句话</p></div>
+  </div>
+  <div class="steps">
+    <div class="step"><b>想</b></div><div class="step-arrow">→</div>
+    <div class="step"><b>做</b></div><div class="step-arrow">→</div>
+    <div class="step"><b>测</b></div><div class="step-arrow">→</div>
+    <div class="step"><b>改</b></div>
+  </div>
+</template>
+
+<!-- 笔记本电脑（laptop）：一个能敲命令的终端 -->
+<template id="tpl-terminal">
+  <div class="tline"><span class="tc">bench terminal</span> <span class="td">— 敲错了也没关系</span></div>
+  <div class="tline">输入 <span class="tc">help</span> 看能敲什么。</div>
+  <div id="termOut"></div>
+  <div><span class="tp">you@bench</span>:<span style="color:#8ab8ff">~</span>$ <input id="termIn" autocomplete="off" spellcheck="false" aria-label="终端输入"></div>
+</template>
+
+<!-- 稿纸 / 账本 / 地图（paper） -->
+<template id="tpl-writing">
+  <div class="kicker">WRITING / 写作</div>
+  <h2>写东西的几条规矩</h2>
+  <div class="rule-grid">
+    <div class="rule-card"><div class="rn">01</div><b>先写下来</b><p>再慢慢改</p></div>
+    <div class="rule-card"><div class="rn">02</div><b>细节</b><p>一个细节顶十句</p></div>
+    <div class="rule-card"><div class="rn">03</div><b>写给一个人</b><p>具体的那个人</p></div>
+  </div>
+</template>
+
+<template id="tpl-ledger">
+  <div class="kicker">LEDGER / 账本</div>
+  <h2>账本和计算器</h2>
+  <p>桌上的账本可以换成任何你天天在用的「本子」：工作日志、训练记录、读书笔记。</p>
+  <div class="steps">
+    <div class="step"><b>记</b></div><div class="step-arrow">→</div>
+    <div class="step"><b>算</b></div><div class="step-arrow">→</div>
+    <div class="step"><b>对</b></div>
+  </div>
+</template>
+
+<template id="tpl-route">
+  <div class="kicker">LONG GAME / 远行计划</div>
+  <h2>一个长期的打算</h2>
+  <div>
+    <div class="tl-row"><div class="when">现在</div><div class="what"><b>在准备的事</b></div></div>
+    <div class="tl-row"><div class="when">接下来</div><div class="what"><b>下一步</b></div></div>
+    <div class="tl-row"><div class="when">下一站</div><div class="what"><b>还没定</b></div></div>
+  </div>
+</template>
+
+<!-- 唱机（mini player） -->
+<template id="tpl-music">
+  <div class="kicker">MUSIC / 音乐</div>
+  <h2>平时听的</h2>
+  <div class="vinyl-wrap"><div class="vinyl" id="mDisc"></div><div class="vinyl-cap"><b id="mNowTitle">第一首歌</b><span id="mNowSub">按下播放，唱片就转起来</span></div></div>
+  <div id="trackList"></div>
+  <div class="mctrl">
+    <button id="mPrev" aria-label="上一首">⏮</button>
+    <button id="mPlay" class="main" aria-label="播放或暂停">▶</button>
+    <button id="mNext" aria-label="下一首">⏭</button>
+    <div class="mprog"><i id="mProgFill"></i></div>
+    <div class="eq" id="mEq"><i></i><i></i><i></i><i></i></div>
+  </div>
+</template>
+
+<!-- 墙上的海报（side） -->
+<template id="tpl-watch">
+  <div class="kicker">WATCHLIST / 片单</div>
+  <h2>看过的，还想再看的</h2>
+  <div class="film"><span class="fposter fp-1">一</span><div><h4>片名一<span class="forig">原名 · 出品方</span></h4><p>一句话评价</p></div></div>
+  <div class="film"><span class="fposter fp-2">二</span><div><h4>片名二<span class="forig">原名</span></h4><p>一句话评价</p></div></div>
+  <div class="film"><span class="fposter fp-3">三</span><div><h4>片名三<span class="forig">原名</span></h4><p>一句话评价</p></div></div>
+  <div class="film"><span class="fposter fp-4">四</span><div><h4>片名四<span class="forig">原名</span></h4><p>一句话评价</p></div></div>
+</template>
+
+<!-- 手机（phone） -->
+<template id="tpl-quotes">
+  <div class="kicker">QUOTES / 摘句</div>
+  <h2>读到就想存下来的</h2>
+  <div class="tw-list" id="quoteList"></div>
+</template>
+
+<!-- 软木板（note） -->
+<template id="tpl-guestbook">
+  <div class="kicker">GUESTBOOK / 留言板</div>
+  <h2>留个脚印</h2>
+  <p>模板版的留言只存在你自己的浏览器里。接上后端，大家就能看到彼此的留言。</p>
+  <div id="gbList"></div>
+  <form class="gb-form" id="gbForm">
+    <input id="gbName" maxlength="20" placeholder="你的名字（20 字以内）" autocomplete="off">
+    <textarea id="gbMsg" maxlength="300" placeholder="想说的话（300 字以内）"></textarea>
+    <button type="submit">留一句</button>
+    <div class="gb-hint" id="gbHint"></div>
+  </form>
+</template>
+
+<!-- 显示器（monitor） -->
+<template id="tpl-browser">
+  <div class="kicker">BLOG / 博客</div>
+  <h2>博客还没写几篇</h2>
+  <p>先把位置占上。写好了就放在这里。</p>
+  <h3>打算写的</h3>
+  <ul>
+    <li>为什么把个人网站做成一张桌子</li>
+    <li>three.js 里按真实尺寸建模</li>
+    <li>手机上「点不开」的那个 bug</li>
+  </ul>
+</template>
+
+</body>
+</html>
